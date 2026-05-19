@@ -1,4 +1,4 @@
-import React, { useState, useContext } from 'react'
+import { useState, useContext } from 'react'
 import Sidebar from './components/Sidebar'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import ChatBox from './components/ChatBox'
@@ -9,6 +9,7 @@ import "./assets/prism.css";
 import Loading from './pages/Loading'
 import Login from './pages/Login'
 import { useAppContext } from './context/AppContext'
+import React from 'react';
 
 
 const App = () => {

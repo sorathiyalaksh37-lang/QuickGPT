@@ -1,6 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap');
 @import "tailwindcss";
 
+/* Your other custom CSS below */
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 *{

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { dummyChats, dummyUserData } from "../assets/assets";
 
@@ -7,38 +7,27 @@ const AppContext = createContext(null);
 export const AppContextProvider = ({ children }) => {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
-  const [chats, setchats] = useState([]);
-  const [selectedchat, setselectedchat] = useState(null);
-  const [Theme, setTheme] = useState(() => {
-    return localStorage.getItem('theme') || 'light';
-  });
+  const [chats, setChats] = useState([]);
+  const [selectedChat, setSelectedChat] = useState(null);
+  const [theme, setTheme] = useState("light"); // Changed from {} to "light"
 
-  /* const fetchUser = async() => {
-    setUser(dummyUserData)
-  }
-
-  const fetchUsersChats = async() => {
-    setchats(dummyUserData)
-    setselectedchat(dummyChats[0])
-  } */
-
+  // Theme effect
   useEffect(() => {
-    if (Theme === 'dark') {
+    if (theme === 'dark') {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
     }
-    localStorage.setItem('theme', Theme);
-  }, [Theme]);
+  }, [theme]);
 
   const value = {
     user,
     setUser,
     chats,
-    setchats,
-    selectedchat,
-    setselectedchat,
-    Theme,
+    setChats,
+    selectedChat,
+    setSelectedChat,
+    theme,
     setTheme,
     navigate,
   };
@@ -50,10 +39,11 @@ export const AppContextProvider = ({ children }) => {
   );
 };
 
+// Custom hook for using the context
 export const useAppContext = () => {
   const context = useContext(AppContext);
   if (!context) {
-    throw new Error('useAppContext must be used within AppContextProvider');
+    throw new Error('useAppContext must be used within an AppContextProvider');
   }
   return context;
 };

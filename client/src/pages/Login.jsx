@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
+import React from 'react';
 
 const Login = () => {
   const [state, setState] = useState("login"); // "login" or "signup"

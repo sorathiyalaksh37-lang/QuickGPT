@@ -1,8 +1,4 @@
 # 🚀 QuickGPT - AI-Powered Chat Application
-
-<div align="center">
-  <img src="https://via.placeholder.com/1200x400/6C63FF/FFFFFF?text=QuickGPT+AI+Chat" alt="QuickGPT Banner" width="100%"/>
-  
   [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=white)](https://reactjs.org/)
   [![Node.js](https://img.shields.io/badge/Node.js-20-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
   [![MongoDB](https://img.shields.io/badge/MongoDB-6-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://mongodb.com/)

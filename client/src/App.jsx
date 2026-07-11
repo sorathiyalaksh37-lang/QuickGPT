@@ -1,50 +1,54 @@
-import { useState, useContext } from 'react'
-import Sidebar from './components/Sidebar'
-import { Route, Routes, useLocation } from 'react-router-dom'
-import ChatBox from './components/ChatBox'
-import Credits from './pages/Credits'
-import Community from './pages/Community'
-import { assets } from './assets/assets'
-import "./assets/prism.css";
-import Loading from './pages/Loading'
-import Login from './pages/Login'
-import { useAppContext } from './context/AppContext'
-import React from 'react';
-
+import { useState } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
+import Sidebar from './components/Sidebar.jsx'
+import ChatBox from './components/ChatBox.jsx'
+import Credits from './pages/Credits.jsx'
+import Community from './pages/Community.jsx'
+import Loading from './pages/Loading.jsx'
+import Login from './pages/Login.jsx'
+import { useAppContext } from './context/AppContext.jsx'
+import { Toaster } from 'react-hot-toast'
 
 const App = () => {
+    const { user, loadingUser, theme } = useAppContext()
+    const [isMenuOpen, setIsMenuOpen] = useState(false)
+    const location = useLocation()
 
-  const { user } = useAppContext()
+    if (loadingUser) {
+        return <Loading />
+    }
+    
+    if (!user) {
+        return <Login />
+    }
 
-  const [isMenuOpen, setisMenuOpen] = useState(false)
-  const {pathname} = useLocation()
-
-  if(pathname == '/loading') return <Loading />
-
-  return (
-    <>
-    {!isMenuOpen && <img src={assets.menu_icon} className='absolute top-3 left-3 
-    w-8 h-8 cursor-pointer md:hidden not-dark:invert' onClick={() => setisMenuOpen(true)}/>}
-
-    { user ? (
-       <div className='dark:bg-gradient-to-b from-[#242124] to-[#000000] dark:text-white'>
-      <div className='flex h-screen w-screen'>
-        <Sidebar isMenuOpen={isMenuOpen} setisMenuOpen={setisMenuOpen}/>
-        <Routes>
-          <Route path='/' element={<ChatBox />}/>
-          <Route path='/credits' element={<Credits />}/>
-          <Route path='/community' element={<Community />}/>
-        </Routes>
-      </div>
-    </div>
-    ) : (
-      <div>
-        <Login />
-      </div>
-    )}
-    </>
-  )
+    return (
+        <div className={`${theme === 'dark' ? 'dark' : ''}`}>
+            <Toaster position="top-right" />
+            
+            {!isMenuOpen && (
+                <button 
+                    onClick={() => setIsMenuOpen(true)} 
+                    className="fixed top-3 left-3 z-30 md:hidden bg-purple-500 text-white p-2 rounded-lg shadow-lg"
+                >
+                    ☰
+                </button>
+            )}
+            
+            <div className='bg-gradient-to-b from-[#242124] to-[#000000] dark:from-[#242124] dark:to-[#000000] min-h-screen'>
+                <div className='flex h-screen w-screen overflow-hidden'>
+                    <Sidebar isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} />
+                    <div className='flex-1 overflow-auto'>
+                        <Routes>
+                            <Route path='/' element={<ChatBox />} />
+                            <Route path='/credits' element={<Credits />} />
+                            <Route path='/community' element={<Community />} />
+                        </Routes>
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
 }
 
-export default App
-
+export default App;

@@ -3,7 +3,6 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import Chat from "../models/Chat.js";
 
-// generate jwt
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, {
     expiresIn: '30d'
@@ -20,10 +19,18 @@ export const registerUser = async (req, res) => {
       return res.json({ success: false, message: 'User Already Exists' });
     }
     
-    const user = await User.create({ name, email, password }); // store in db
+    const user = await User.create({ name, email, password, credits: 20 }); 
     const token = generateToken(user._id);
     
-    res.json({ success: true, token });
+    res.json({ 
+      success: true, 
+      token, 
+      user: { 
+        credits: user.credits, 
+        name: user.name, 
+        email: user.email 
+      } 
+    });
   } catch(error) {
     console.log(error);
     res.status(500).json({
@@ -33,7 +40,6 @@ export const registerUser = async (req, res) => {
   }
 }
 
-// API to login user
 export const loginUser = async (req, res) => {
   const { email, password } = req.body;
   
@@ -55,21 +61,45 @@ export const loginUser = async (req, res) => {
   }
 }
 
-// API to get user data
 export const getUser = async (req, res) => {
   try {
-    const user = req.user;
-    return res.json({ success: true, user });
+    return res.json({ success: true, user: req.user });
   } catch(error) {
     return res.json({ success: false, message: error.message });
   }
 }
 
-// API to get published images 
-export const getPublishedImages = async(req,res) => {
+export const addCredits = async (req, res) => {
   try {
-    const getPublishedImagesMessages = await Chat.aggregate([
-      {$unwind: "$messages"},
+    const { amount } = req.body;
+    
+    if (!amount || amount <= 0) {
+      return res.json({ success: false, message: "Invalid credit amount" });
+    }
+    
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.json({ success: false, message: "User not found" });
+    }
+    
+    user.credits = (user.credits || 0) + amount;
+    await user.save();
+    
+    res.json({ 
+      success: true, 
+      credits: user.credits,
+      message: `Successfully added ${amount} credits`
+    });
+  } catch (error) {
+    console.error("❌ Add credits error:", error);
+    res.json({ success: false, message: error.message });
+  }
+}
+
+export const getPublishedImages = async (req, res) => {
+  try {
+    const publishedImages = await Chat.aggregate([
+      { $unwind: "$messages" },
       {
         $match: {
           "messages.isImage": true,
@@ -79,15 +109,24 @@ export const getPublishedImages = async(req,res) => {
       {
         $project: {
           _id: 0,
-          imageUrl: "$mesages.content",
-          userName: "$userName"
+          imageUrl: "$messages.content",
+          userName: "$userName",
+          createdAt: "$messages.timestamp"
         }
-      }
-    ])
+      },
+      { $sort: { createdAt: -1 } }
+    ]);
 
-    res.json({ success: true, image: getPublishedImages.reverse() })
-
+    res.json({ 
+      success: true, 
+      images: publishedImages 
+    });
   } catch (error) {
-    res.json({ success: false, message: error.message })
+    console.error("❌ Get published images error:", error);
+    res.json({ 
+      success: false, 
+      message: error.message,
+      images: [] 
+    });
   }
 }

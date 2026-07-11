@@ -1,145 +1,172 @@
 import { useState } from "react";
-import { useAppContext } from "../context/AppContext";
 import React from 'react';
+import toast from "react-hot-toast";
+import { useAppContext } from '../context/AppContext';
+import { useNavigate } from 'react-router-dom';
 
 const Login = () => {
-  const [state, setState] = useState("login"); // "login" or "signup"
-  const { setUser } = useAppContext();
+  const [state, setState] = useState("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const { axios, setToken, setUser, fetchUserChats } = useAppContext();
+  const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Your login/signup logic here
+    
+    if (!email || !password) {
+      toast.error('Please fill in all fields');
+      return;
+    }
+    
+    if (state === 'register' && !name) {
+      toast.error('Please enter your name');
+      return;
+    }
+    
+    setLoading(true);
+    
+    const url = state === 'login' ? '/api/user/login' : '/api/user/register';
+    const payload = state === 'login' 
+      ? { email, password } 
+      : { name, email, password };
+    
+    try {
+      const { data } = await axios.post(url, payload);
+      
+      if (data.success && data.token) {
+        localStorage.setItem('token', data.token);
+        setToken(data.token);
+        
+        toast.loading('Loading your account...', { id: 'auth' });
+        
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        const userDataResponse = await axios.get('/api/user/data', {
+          headers: { Authorization: data.token }
+        });
+        
+        if (userDataResponse.data.success && userDataResponse.data.user) {
+          setUser(userDataResponse.data.user);
+          await fetchUserChats();
+          
+          toast.dismiss('auth');
+          
+          const successMsg = state === 'login' 
+            ? 'Login successful! Redirecting...' 
+            : `Welcome ${name}! You have ${userDataResponse.data.user.credits || 20} credits! Redirecting...`;
+          
+          toast.success(successMsg);
+          
+          setTimeout(() => {
+            navigate('/');
+          }, 500);
+        } else {
+          toast.dismiss('auth');
+          toast.error('Failed to load user data');
+          localStorage.removeItem('token');
+          setToken(null);
+        }
+      } else {
+        toast.error(data.message || (state === 'login' ? 'Invalid credentials' : 'Registration failed'));
+      }
+    } catch (error) {
+      console.error('Auth error:', error);
+      
+      let errorMsg = '';
+      
+      if (!error.response) {
+        errorMsg = 'Cannot connect to server. Please make sure the backend server is running on port 3000';
+      } else if (error.response?.data?.message) {
+        errorMsg = error.response.data.message;
+      } else if (error.response?.status === 401) {
+        errorMsg = state === 'login' ? 'Invalid email or password' : 'Registration failed';
+      } else if (error.response?.status === 409) {
+        errorMsg = 'User already exists with this email';
+      } else {
+        errorMsg = state === 'login' ? 'Login failed. Please check your credentials.' : 'Registration failed. Please try again.';
+      }
+      
+      toast.error(errorMsg);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 to-gray-800">
-      <div className="w-full max-w-md p-8">
-        {/* Form Container */}
-        <div className="bg-gray-900/50 backdrop-blur-sm rounded-2xl shadow-2xl p-8 border border-gray-700">
-          {/* Title */}
-          <h1 className="text-white text-3xl font-bold text-center mb-2">
-            {state === "login" ? "Welcome Back" : "Create Account"}
-          </h1>
-          <p className="text-gray-400 text-sm text-center mb-8">
-            {state === "login" 
-              ? "Please sign in to continue" 
-              : "Please sign up to get started"}
-          </p>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Name field - only show for signup */}
-            {state === "signup" && (
-              <div className="flex items-center w-full bg-gray-800 border border-gray-700 rounded-full overflow-hidden px-6 gap-2 focus-within:border-purple-500 transition-colors">
-                <svg 
-                  xmlns="http://www.w3.org/2000/svg" 
-                  width="16" 
-                  height="16" 
-                  viewBox="0 0 24 24" 
-                  fill="none" 
-                  stroke="currentColor" 
-                  className="text-gray-400"
-                  strokeWidth="2"
-                >
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-                <input 
-                  type="text" 
-                  name="name" 
-                  placeholder="Full Name" 
-                  className="w-full bg-transparent py-3 text-white placeholder-gray-500 focus:outline-none"
-                  required
-                />
-              </div>
-            )}
-
-            {/* Email field */}
-            <div className="flex items-center w-full bg-gray-800 border border-gray-700 rounded-full overflow-hidden px-6 gap-2 focus-within:border-purple-500 transition-colors">
-              <svg 
-                xmlns="http://www.w3.org/2000/svg" 
-                width="16" 
-                height="16" 
-                viewBox="0 0 24 24" 
-                fill="none" 
-                stroke="currentColor" 
-                className="text-gray-400"
-                strokeWidth="2"
-              >
-                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                <polyline points="22,6 12,13 2,6" />
-              </svg>
-              <input 
-                type="email" 
-                name="email" 
-                placeholder="Email Address" 
-                className="w-full bg-transparent py-3 text-white placeholder-gray-500 focus:outline-none"
-                required
-              />
-            </div>
-
-            {/* Password field */}
-            <div className="flex items-center w-full bg-gray-800 border border-gray-700 rounded-full overflow-hidden px-6 gap-2 focus-within:border-purple-500 transition-colors">
-              <svg 
-                xmlns="http://www.w3.org/2000/svg" 
-                width="16" 
-                height="16" 
-                viewBox="0 0 24 24" 
-                fill="none" 
-                stroke="currentColor" 
-                className="text-gray-400"
-                strokeWidth="2"
-              >
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-              <input 
-                type="password" 
-                name="password" 
-                placeholder="Password" 
-                className="w-full bg-transparent py-3 text-white placeholder-gray-500 focus:outline-none"
-                required
-              />
-            </div>
-
-            {/* Forgot password - only for login */}
-            {state === "login" && (
-              <div className="text-right">
-                <button 
-                  type="button"
-                  className="text-sm text-purple-400 hover:text-purple-300 transition"
-                >
-                  Forgot password?
-                </button>
-              </div>
-            )}
-
-            {/* Submit Button */}
-            <button 
-              type="submit"
-              className="w-full bg-gradient-to-r from-purple-600 to-purple-500 text-white py-3 rounded-full font-semibold hover:from-purple-500 hover:to-purple-400 transition-all transform hover:scale-[1.02] mt-6"
-            >
-              {state === "login" ? "Sign In" : "Sign Up"}
-            </button>
-          </form>
-
-          {/* Toggle between Login and Signup */}
-          <div className="text-center mt-6">
-            <p className="text-gray-400 text-sm">
-              {state === "login" 
-                ? "Don't have an account? " 
-                : "Already have an account? "}
-              <button
-                type="button"
-                onClick={() => setState(state === "login" ? "signup" : "login")}
-                className="text-purple-400 hover:text-purple-300 font-semibold transition"
-              >
-                {state === "login" ? "Sign up" : "Sign in"}
-              </button>
+    <div className="flex items-center justify-center min-h-screen bg-gradient-to-b from-[#242124] to-[#000000]">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4 m-auto items-start p-8 py-12 w-80 sm:w-[352px] bg-white dark:bg-gray-800 rounded-lg shadow-xl">
+        <p className="text-2xl font-medium m-auto dark:text-white">
+          <span className="text-purple-500">User</span> {state === "login" ? "Login" : "Sign Up"}
+        </p>
+        
+        {state === "register" && (
+          <div className="w-full">
+            <input 
+              onChange={(e) => setName(e.target.value)} 
+              value={name} 
+              placeholder="Name" 
+              className="border dark:border-gray-600 p-2 rounded w-full dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500" 
+              required
+            />
+          </div>
+        )}
+        
+        <div className="w-full">
+          <input 
+            onChange={(e) => setEmail(e.target.value)} 
+            value={email} 
+            placeholder="Email" 
+            type="email" 
+            className="border dark:border-gray-600 p-2 rounded w-full dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500" 
+            required
+          />
+        </div>
+        
+        <div className="w-full">
+          <input 
+            onChange={(e) => setPassword(e.target.value)} 
+            value={password} 
+            placeholder="Password" 
+            type="password" 
+            className="border dark:border-gray-600 p-2 rounded w-full dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500" 
+            required
+          />
+        </div>
+        
+        <button 
+          type="submit" 
+          disabled={loading}
+          className="bg-purple-500 hover:bg-purple-600 text-white p-2 rounded w-full transition duration-200 disabled:opacity-50"
+        >
+          {loading ? 'Please wait...' : (state === "login" ? "Login" : "Sign Up")}
+        </button>
+        
+        <p className="text-center w-full dark:text-gray-300">
+          {state === "login" ? "Don't have an account? " : "Already have an account? "}
+          <span 
+            onClick={() => {
+              setState(state === "login" ? "register" : "login");
+              setName("");
+              setEmail("");
+              setPassword("");
+            }} 
+            className="text-purple-500 cursor-pointer hover:underline"
+          >
+            {state === "login" ? "Sign Up" : "Login"}
+          </span>
+        </p>
+        
+        {state === "register" && (
+          <div className="mt-2 p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
+            <p className="text-xs text-center text-purple-600 dark:text-purple-400">
+              ✨ Get 20 FREE credits on sign up! ✨
             </p>
           </div>
-        </div>
-      </div>
+        )}
+      </form>
     </div>
   );
 };

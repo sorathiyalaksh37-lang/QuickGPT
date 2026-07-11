@@ -4,31 +4,32 @@ import 'dotenv/config';
 import connectDB from './configs/db.js';
 import userRouter from './routes/userRoutes.js';
 import chatRouter from './routes/chatRoutes.js';
-import messageRouter from './routes/messageRoutes.js'; // Add this
+import messageRouter from './routes/messageRoutes.js';
 import creditRouter from './routes/creditRoutes.js';
 import { stripeWebhook } from './controllers/webhook.js';
 
-const app = express(); // Only once!
+const app = express();
 
+// Connect to database
 await connectDB();
 
-// Stripe webhook
-app.post('/api/stripe', express.raw({type: 'application/json'}), 
-stripeWebhook)
+// Stripe webhook - must come before express.json()
+app.post('/api/stripe', express.raw({ type: 'application/json' }), stripeWebhook);
 
-// middlewares
+// Middlewares
 app.use(cors());
 app.use(express.json());
 
 // Routes
-app.get('/', (req, res) => res.send('Server is Live!')); // Fixed quotes
+app.get('/', (req, res) => res.send('🚀 Server is Live!'));
+
 app.use('/api/user', userRouter);
 app.use('/api/chat', chatRouter);
 app.use('/api/message', messageRouter);
-app.use('/api/credit', creditRouter)
+app.use('/api/credit', creditRouter);
 
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`); // Fixed template literal
+  console.log(`✅ Server running on port ${PORT}`);
 });

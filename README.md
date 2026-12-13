@@ -5,7 +5,7 @@
   [![TailwindCSS](https://img.shields.io/badge/Tailwind-4-06B6D4?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
   [![Gemini](https://img.shields.io/badge/Gemini-AI-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
   
-  <p>A full-stack AI chat application with text and image generation capabilities, featuring a credit system, user authentication, and community gallery.</p>
+  <p>A full-stack AI chat application with text and image generation capabilities, featuring a credit system, user authentication, and community gallery phots.</p>
 </div>
 
 ---
